@@ -167,6 +167,8 @@
       font-size: 10px; letter-spacing: .35em; text-transform: uppercase; color: var(--muted);
       display: flex; flex-direction: column; align-items: center; gap: 10px;
     }
+    .scroll-hint .label { font-style: normal; opacity: 0; transform: translateY(6px); transition: opacity .6s, transform .6s; }
+    .scroll-hint.show .label { opacity: 1; transform: none; }
     .scroll-hint span { width: 1px; height: 36px; background: linear-gradient(var(--ink), transparent); animation: drip 2s ease-in-out infinite; transform-origin: top; }
     @keyframes drip { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
@@ -312,12 +314,12 @@
       </div>
     </div>
 
-    <div class="scroll-hint">Scroll<span></span></div>
+    <div class="scroll-hint" id="scroll-hint" aria-hidden="true"><em class="label">Scroll</em><span></span></div>
   </header>
 
   <div class="ticker" aria-hidden="true">
     <div class="ticker-track" id="ticker">
-      <span>Temi Ojo</span>★<span><em>concept</em></span>★<span>Poster design</span>★<span>Cover art</span>★<span>Logos</span>★<span>Flyers</span>★
+      <span>Temi Ojo</span>★<span><em>concepts</em></span>★<span>Poster design</span>★<span>Cover art</span>★<span>Logos</span>★<span>Flyers</span>★
     </div>
   </div>
 
@@ -391,6 +393,15 @@
     // Ticker: duplicate content so the loop is seamless
     const ticker = document.getElementById("ticker");
     ticker.innerHTML += ticker.innerHTML;
+
+    // "Scroll" label: appears only if the visitor hasn't scrolled after 4 seconds
+    const hint = document.getElementById("scroll-hint");
+    let scrolled = scrollY > 10;
+    setTimeout(() => { if (!scrolled) hint.classList.add("show"); }, 4000);
+    addEventListener("scroll", () => {
+      scrolled = true;
+      hint.classList.remove("show");
+    }, { passive: true, once: true });
 
     // Fade posters in once loaded
     window.addEventListener("load", () => document.getElementById("floaters").classList.add("ready"));
