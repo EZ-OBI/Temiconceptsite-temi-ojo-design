@@ -201,9 +201,9 @@
     /* ---------- Contact / footer ---------- */
     .contact { padding: clamp(60px, 9vw, 120px) clamp(18px, 4vw, 48px); border-top: 1px solid var(--line); text-align: center; }
     .contact h2 { font-family: "Anton", sans-serif; font-weight: 400; font-size: clamp(54px, 11vw, 170px); line-height: .9; text-transform: uppercase; }
-    /* LOUD: each letter is a window onto one of the posters */
+    /* Headline: each word (and each letter of LOUD) is a window onto a poster */
     .loud { display: inline-block; font-size: 1.2em; line-height: .85; vertical-align: -.05em; }
-    .loud span {
+    .win {
       color: var(--ink);
       background: var(--img) center / cover no-repeat;
       -webkit-background-clip: text;
@@ -213,9 +213,9 @@
       filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .8));
       animation: pan 14s ease-in-out infinite alternate;
     }
-    .loud span:nth-child(2) { animation-delay: -3s; }
-    .loud span:nth-child(3) { animation-delay: -7s; }
-    .loud span:nth-child(4) { animation-delay: -10s; }
+    .win:nth-child(2) { animation-delay: -3s; }
+    .win:nth-child(3) { animation-delay: -7s; }
+    .win:nth-child(4) { animation-delay: -10s; }
     @keyframes pan { from { background-position: 50% 10%; } to { background-position: 50% 90%; } }
     .contact .cta { justify-content: center; margin-top: 36px; flex-wrap: wrap; }
     footer { display: flex; justify-content: space-between; align-items: center; padding: 22px clamp(18px, 4vw, 48px); font-size: 11px; color: var(--muted); letter-spacing: .15em; text-transform: uppercase; border-top: 1px solid var(--line); }
@@ -330,7 +330,7 @@
   </section>
 
   <section class="contact" id="contact">
-    <h2>Let's make<br>something <span class="loud" aria-label="loud"><span style="--img:url(images/1.webp)">L</span><span style="--img:url(images/6.webp)">O</span><span style="--img:url(images/5.webp)">U</span><span style="--img:url(images/4.webp)">D</span></span></h2>
+    <h2><span class="win" style="--img:url(images/8.webp)">Let's</span> <span class="win" style="--img:url(images/3.webp)">make</span><br><span class="win" style="--img:url(images/2.webp)">something</span> <span class="loud" aria-label="loud"><span class="win" style="--img:url(images/1.webp)">L</span><span class="win" style="--img:url(images/6.webp)">O</span><span class="win" style="--img:url(images/5.webp)">U</span><span class="win" style="--img:url(images/4.webp)">D</span></span></h2>
     <div class="cta">
       <!-- TODO: put your real email and Instagram handle here -->
       <a class="btn solid" href="mailto:you@example.com">Email me</a>
