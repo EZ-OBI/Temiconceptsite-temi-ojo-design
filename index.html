@@ -400,7 +400,7 @@
       card.dataset.i = firstWork + n;
       if (copy !== 1) { card.setAttribute("aria-hidden", "true"); card.tabIndex = -1; }
       card.innerHTML = `<div class="frame"><img src="${w.src}" alt="${w.title}" loading="lazy" draggable="false"></div>
-        <div class="meta"><span>${String(n + 1).padStart(2, "0")} — ${w.title}</span><span>${w.tag}</span></div>`;
+        <div class="meta"><span>${w.title}</span><span>${w.tag}</span></div>`;
       grid.appendChild(card);
     }));
 
