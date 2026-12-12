@@ -18,7 +18,7 @@
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; overscroll-behavior-y: none; } /* the page draws its own bounce (script below) */
     body {
       background: var(--bg);
       color: var(--ink);
@@ -573,6 +573,81 @@
       if (e.key === "ArrowLeft") show(current - 1);
       if (e.key === "ArrowRight") show(current + 1);
     });
+
+    // Page bounce, top and bottom: scrolling past either end stretches the page a little
+    // (stiffer the further you go), then it springs back. Works with a mouse wheel, a trackpad
+    // or a finger. The nav bar and the poster viewer stay put; listeners are passive, so
+    // normal scrolling is never slowed down.
+    (() => {
+      const pulled = [...document.body.children].filter(el => !el.matches("nav, .lightbox, script"));
+      if (!pulled.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const MAX = 90;                     // px: the furthest the page can stretch
+      let raw = 0;                        // how far past the end (+ = pulled down at the top, - = up at the bottom)
+      let target = 0, pos = 0, vel = 0;   // spring: where it's heading, where it is, its speed
+      let following = false, holding = false;
+      let loop = 0, last = 0, idle = 0, edgeY = null, shown = null;
+      const root = document.documentElement;
+      const free = () => !lb.classList.contains("open");
+      const atTop = () => scrollY <= 0 && free();
+      const atBottom = () => scrollY + innerHeight >= root.scrollHeight - 1 && free();
+      const stretch = amount => {         // rubber band: easy at first, then stiffer
+        raw = amount;
+        target = Math.sign(raw) * MAX * (1 - Math.exp(-Math.abs(raw) / 260));
+        run();
+      };
+      const letGo = () => { clearTimeout(idle); raw = target = 0; holding = following = false; run(); };
+      const draw = px => {
+        const r = Math.round(px);
+        if (r === shown) return;
+        shown = r;
+        for (const el of pulled) el.style.transform = r ? `translateY(${r}px)` : "";
+      };
+      const frame = now => {
+        const dt = Math.min(0.032, (now - last) / 1000 || 0.016);
+        last = now;
+        if (following) { pos = target; vel = 0; }
+        else {                            // wheel turning: smooth glide; released: a slightly bouncy spring home
+          const k = holding ? 900 : 380, c = 2 * Math.sqrt(k) * (holding ? 1 : 0.55);
+          vel += (k * (target - pos) - c * vel) * dt;
+          pos += vel * dt;
+        }
+        draw(pos);
+        if (!following && !holding && target === 0 && Math.abs(pos) < 0.5 && Math.abs(vel) < 8) {
+          pos = vel = 0; draw(0); loop = 0;
+          for (const el of pulled) el.style.willChange = "";
+          return;
+        }
+        loop = requestAnimationFrame(frame);
+      };
+      const run = () => {
+        if (loop) return;
+        for (const el of pulled) el.style.willChange = "transform";
+        last = performance.now();
+        loop = requestAnimationFrame(frame);
+      };
+      addEventListener("wheel", e => {
+        if (e.ctrlKey) return;            // pinch-zoom
+        const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+        if ((dy < 0 && atTop() && raw >= 0) || (dy > 0 && atBottom() && raw <= 0)) {
+          holding = true;
+          stretch(raw - dy);
+          clearTimeout(idle);
+          idle = setTimeout(letGo, 90);   // wheel stopped: spring back
+        } else if (raw !== 0) letGo();
+      }, { passive: true });
+      addEventListener("touchmove", e => {
+        if (e.touches.length !== 1) return;
+        const y = e.touches[0].clientY;
+        if (!atTop() && !atBottom()) { edgeY = null; return; }
+        if (edgeY === null) edgeY = y;    // the finger reached an end here
+        const d = (y - edgeY) * 1.4;
+        following = true;
+        stretch((d > 0 && atTop()) || (d < 0 && atBottom()) ? d : 0);
+      }, { passive: true });
+      const touchEnd = () => { edgeY = null; if (following || raw) letGo(); };
+      addEventListener("touchend", touchEnd, { passive: true });
+      addEventListener("touchcancel", touchEnd, { passive: true });
+    })();
   </script>
 </body>
 </html>
