@@ -125,14 +125,9 @@
     }
     .float:hover { z-index: 40; }
 
-    .bob {
-      animation: bob var(--dur, 9s) ease-in-out var(--delay, 0s) infinite alternate;
-    }
-    @keyframes bob {
-      0%   { transform: translate3d(0, 0, 0) rotate(var(--r)); }
-      50%  { transform: translate3d(var(--dx, 10px), calc(var(--dy, 18px) * -1), 0) rotate(calc(var(--r) + 2deg)); }
-      100% { transform: translate3d(calc(var(--dx, 10px) * -1), var(--dy, 18px), 0) rotate(calc(var(--r) - 1.5deg)); }
-    }
+    /* The floating motion itself is driven by the script (smooth sine waves);
+       this is just the resting tilt, used if motion is turned off. */
+    .bob { transform: rotate(var(--r)); will-change: transform; }
 
     .poster {
       display: block;
@@ -155,7 +150,6 @@
       opacity: 1;
       transition-delay: 0s;
     }
-    .float:hover .bob { animation-play-state: paused; }
 
     /* Far-away posters: smaller, dimmer, softer */
     .far { --filter: blur(1.5px) brightness(.55) saturate(.8); --o: .85; --z: 1; }
@@ -179,7 +173,7 @@
       padding: 16px 0;
       font-family: "Anton", sans-serif; font-size: clamp(22px, 3vw, 40px); text-transform: uppercase;
     }
-    .ticker-track { display: inline-block; animation: tick 40s linear infinite; }
+    .ticker-track { display: inline-block; animation: tick 40s linear infinite; will-change: transform; }
     .ticker-track span { margin: 0 .5em; }
     .ticker-track em { font-family: "Instrument Serif", serif; color: var(--accent); text-transform: none; }
     @keyframes tick { to { transform: translateX(-50%); } }
@@ -191,8 +185,14 @@
     .section-head h2 em { font-family: "Instrument Serif", serif; color: var(--accent); text-transform: none; }
     .section-head p { max-width: 340px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 28px 20px; }
-    .grid .empty { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--muted); font-size: 12px; letter-spacing: .3em; text-transform: uppercase; border: 1px dashed var(--line); }
+    /* Selected works slider: moves one card every 2 seconds, pauses on hover */
+    .slider { overflow: hidden; margin: 0 calc(clamp(18px, 4vw, 48px) * -1); padding: 0 clamp(18px, 4vw, 48px); }
+    .slider-track { display: flex; gap: 20px; transition: transform 1.5s cubic-bezier(.45, 0, .2, 1); will-change: transform; cursor: grab; touch-action: pan-y; user-select: none; }
+    .slider-track.dragging { cursor: grabbing; }
+    .slider-track.dragging .card { cursor: grabbing; }
+    .slider-track .card { flex: 0 0 clamp(220px, 26vw, 340px); }
+    .slider-nav { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+    .slider-nav .lb-btn { position: static; transform: none; }
     .card { cursor: zoom-in; background: none; border: 0; color: inherit; text-align: left; font: inherit; }
     .card .frame { overflow: hidden; aspect-ratio: 4 / 5; background: #111; }
     .card img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s cubic-bezier(.2, .8, .2, 1), filter .5s; filter: grayscale(.35); }
@@ -212,8 +212,8 @@
       background-clip: text;
       -webkit-text-fill-color: transparent;
       -webkit-text-stroke: 1px rgba(242, 240, 235, .25);
-      filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .8));
-      animation: pan 14s ease-in-out infinite alternate;
+      animation: pan 16s ease-in-out infinite alternate;
+      animation-play-state: var(--play, running);
     }
     .win:nth-child(2) { animation-delay: -3s; }
     .win:nth-child(3) { animation-delay: -7s; }
@@ -325,10 +325,16 @@
 
   <section class="work" id="concepts">
     <div class="section-head">
-      <h2>Selected <em>concepts</em></h2>
-      <p>Poster and cover concepts mixing halftone, grain, chrome type and collage. Click any piece to see it full size.</p>
+      <h2>Selected <em>works</em></h2>
+      <p>Flyers, sale campaigns and merch designs for brands. Click any piece to see it full size.</p>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="slider" id="slider">
+      <div class="slider-track" id="grid"></div>
+      <div class="slider-nav">
+        <button class="lb-btn" id="sl-prev" aria-label="Previous work">←</button>
+        <button class="lb-btn" id="sl-next" aria-label="Next work">→</button>
+      </div>
+    </div>
   </section>
 
   <section class="contact" id="contact">
@@ -368,26 +374,109 @@
       { src: "images/9.webp", title: "Bad Gyal From Barbados", tag: "Tribute poster" },
     ];
 
-    // Designs for the Work section only (not on the main page).
+    // Designs for the Selected works slider only (not on the main page).
     // Add one line per design, e.g.:
-    // { src: "images/work/10.webp", title: "Poster name", tag: "Cover art" },
+    // { src: "images/works/19.webp", title: "Design name", tag: "Flyer" },
     const moreWorks = [
+      { src: "images/works/12.webp", title: "Wavey Ent. Case — Red",  tag: "Merch design" },
+      { src: "images/works/13.webp", title: "Wavey Ent. Case — Camo", tag: "Merch design" },
+      { src: "images/works/14.webp", title: "Ghoul Republic",         tag: "Sale flyer" },
+      { src: "images/works/15.webp", title: "Go-Crzy Week",           tag: "Sale flyer" },
+      { src: "images/works/16.webp", title: "Wavey Ent. Black Friday", tag: "Product flyer" },
+      { src: "images/works/17.webp", title: "Go-Crzy 60% Off",        tag: "Sale flyer" },
+      { src: "images/works/18.webp", title: "Wavey Ent. Black Friday II", tag: "Event flyer" },
     ];
 
-    // Work grid (its posters join the full-size viewer after the main-page ones)
+    // Slider cards (they join the full-size viewer after the main-page posters).
+    // The set is rendered three times so it can wrap around seamlessly in both
+    // directions; the middle copy is the "real" one.
     const grid = document.getElementById("grid");
-    moreWorks.forEach((w, n) => {
-      const i = works.length;
-      works.push(w);
+    const firstWork = works.length;
+    const N = moreWorks.length;
+    moreWorks.forEach(w => works.push(w));
+    [0, 1, 2].forEach(copy => moreWorks.forEach((w, n) => {
       const card = document.createElement("button");
       card.className = "card";
-      card.dataset.i = i;
-      card.innerHTML = `<div class="frame"><img src="${w.src}" alt="${w.title}" loading="lazy"></div>
+      card.dataset.i = firstWork + n;
+      if (copy !== 1) { card.setAttribute("aria-hidden", "true"); card.tabIndex = -1; }
+      card.innerHTML = `<div class="frame"><img src="${w.src}" alt="${w.title}" loading="lazy" draggable="false"></div>
         <div class="meta"><span>${String(n + 1).padStart(2, "0")} — ${w.title}</span><span>${w.tag}</span></div>`;
       grid.appendChild(card);
+    }));
+
+    // Slider motion: one card every 2 seconds. Paused while hovered, and for
+    // 4 seconds after the visitor drags, swipes or scrolls it themselves.
+    const slider = document.getElementById("slider");
+    let slide = N, hovered = false, lastTouch = 0;
+    const step = () => grid.children[1].offsetLeft - grid.children[0].offsetLeft;
+    // Auto-slides use the slow, soft glide from the CSS; moves the visitor makes
+    // (drag, arrows, trackpad) respond at once and then ease gently to a stop.
+    const USER_GLIDE = "transform 1s cubic-bezier(.22, 1, .36, 1)";
+    function place(animate, extra = 0, byUser = false) {
+      grid.style.transition = !animate ? "none" : byUser ? USER_GLIDE : "";
+      grid.style.transform = `translateX(${-slide * step() + extra}px)`;
+      if (!animate) grid.offsetHeight; // apply instantly before re-enabling the transition
+    }
+    function wrap() {
+      if (slide >= 2 * N || slide < N) { slide = N + ((slide - N) % N + N) % N; place(false); }
+    }
+    function go(delta, byUser = false) { wrap(); slide += delta; place(true, 0, byUser); }
+    grid.addEventListener("transitionend", e => { if (e.target === grid) wrap(); });
+    document.getElementById("sl-prev").onclick = () => { lastTouch = Date.now(); go(-1, true); };
+    document.getElementById("sl-next").onclick = () => { lastTouch = Date.now(); go(1, true); };
+    slider.addEventListener("mouseenter", () => hovered = true);
+    slider.addEventListener("mouseleave", () => hovered = false);
+    addEventListener("resize", () => place(false));
+    place(false);
+
+    // Drag with the mouse or swipe with a finger
+    let dragX = null, dragged = 0;
+    grid.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      wrap();
+      dragX = e.clientX; dragged = 0;
+      grid.classList.add("dragging");
     });
-    if (!moreWorks.length) {
-      grid.innerHTML = '<p class="empty">New concepts coming soon.</p>';
+    addEventListener("pointermove", e => {
+      if (dragX === null) return;
+      dragged = e.clientX - dragX;
+      if (Math.abs(dragged) > 5) place(false, dragged);
+    });
+    function endDrag() {
+      if (dragX === null) return;
+      dragX = null;
+      grid.classList.remove("dragging");
+      lastTouch = Date.now();
+      slide -= Math.round(dragged / step());
+      place(true, 0, true);
+    }
+    addEventListener("pointerup", endDrag);
+    addEventListener("pointercancel", endDrag);
+    // A drag shouldn't count as a click that opens the full-size view
+    grid.addEventListener("click", e => {
+      if (Math.abs(dragged) > 5) { e.stopPropagation(); e.preventDefault(); }
+      dragged = 0;
+    }, true);
+
+    // Sideways trackpad / shift+wheel scrolling
+    let wheelSum = 0, wheelLock = 0;
+    slider.addEventListener("wheel", e => {
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+      if (!dx) return;
+      e.preventDefault();
+      lastTouch = Date.now();
+      wheelSum += dx;
+      if (Date.now() > wheelLock && Math.abs(wheelSum) > 40) {
+        go(Math.sign(wheelSum), true);
+        wheelSum = 0;
+        wheelLock = Date.now() + 350;
+      }
+    }, { passive: false });
+
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setInterval(() => {
+        if (!hovered && dragX === null && !document.hidden && Date.now() - lastTouch > 4000) go(1);
+      }, 2000);
     }
 
     // Ticker: duplicate content so the loop is seamless
@@ -403,29 +492,61 @@
       hint.classList.remove("show");
     }, { passive: true, once: true });
 
+    // Only run the picture-in-letters animation while the headline is on screen
+    const headline = document.querySelector(".contact h2");
+    new IntersectionObserver(([e]) => headline.style.setProperty("--play", e.isIntersecting ? "running" : "paused"))
+      .observe(headline);
+
     // Fade posters in once loaded
     window.addEventListener("load", () => document.getElementById("floaters").classList.add("ready"));
     setTimeout(() => document.getElementById("floaters").classList.add("ready"), 2500);
 
-    // Mouse parallax: each poster drifts toward the cursor by its depth
-    const floats = [...document.querySelectorAll(".float")];
+    // Floating + mouse parallax, all in one smooth per-frame loop.
+    // Each poster bobs on slow sine waves (its own speed and phase), tilts gently,
+    // drifts toward the cursor by its depth, and holds still while hovered.
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let tx = 0, ty = 0, cx = 0, cy = 0, sy = 0;
+    const floats = [...document.querySelectorAll(".float")].map(el => {
+      const css = getComputedStyle(el);
+      const num = (name, fallback) => parseFloat(css.getPropertyValue(name)) || fallback;
+      const item = {
+        el, bob: el.querySelector(".bob"),
+        depth: parseFloat(el.dataset.depth) || 1,
+        period: num("--dur", 10),                // seconds per bob
+        phase: -num("--delay", 0),               // offsets each poster's cycle
+        tilt: num("--r", 0),
+        t: 0, hovered: false,
+      };
+      el.addEventListener("pointerenter", () => item.hovered = true);
+      el.addEventListener("pointerleave", () => item.hovered = false);
+      return item;
+    });
+    let tx = 0, ty = 0, cx = 0, cy = 0, last = performance.now();
     addEventListener("pointermove", e => {
       tx = (e.clientX / innerWidth - .5) * 2;
       ty = (e.clientY / innerHeight - .5) * 2;
-    });
-    addEventListener("scroll", () => { sy = scrollY; }, { passive: true });
-    function frame() {
-      cx += (tx - cx) * .06;
-      cy += (ty - cy) * .06;
-      floats.forEach(f => {
-        const d = parseFloat(f.dataset.depth);
-        f.style.transform = `translate3d(${cx * d * 28}px, ${cy * d * 22 - sy * d * .25}px, 0)`;
-      });
+    }, { passive: true });
+    const TAU = Math.PI * 2;
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, .1);   // seconds; capped after tab switches
+      last = now;
+      const ease = 1 - Math.pow(.92, dt * 60);         // same smoothing at 60Hz or 144Hz
+      cx += (tx - cx) * ease;
+      cy += (ty - cy) * ease;
+      const sy = scrollY;
+      if (sy < innerHeight * 1.2) {                    // skip work once the hero is off screen
+        for (const f of floats) {
+          if (!f.hovered) f.t += dt;
+          const a = TAU * (f.t + f.phase);
+          const bx = Math.sin(a / (f.period * 1.6)) * 10;
+          const by = Math.sin(a / f.period) * 16;
+          const rot = f.tilt + Math.sin(a / (f.period * 1.3)) * 2;
+          f.el.style.transform = `translate3d(${(cx * f.depth * 28 + bx).toFixed(2)}px, ${(cy * f.depth * 22 - sy * f.depth * .25 + by).toFixed(2)}px, 0)`;
+          f.bob.style.transform = `rotate(${rot.toFixed(3)}deg)`;
+        }
+      }
       requestAnimationFrame(frame);
     }
-    if (!reduce) frame();
+    if (!reduce) requestAnimationFrame(frame);
 
     // Lightbox
     const lb = document.getElementById("lightbox");
